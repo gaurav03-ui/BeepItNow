@@ -1,0 +1,6 @@
+{
+  "name": "BEEP",
+  "description": "1990s handheld pixel chat, voice notes, espionage messaging, and 8-bit outfit studio.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

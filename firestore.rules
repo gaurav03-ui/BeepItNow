@@ -1,0 +1,270 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPairId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidUserPrivate(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'burnMode', 'soundEnabled', 'darkMode', 'cursorSparkles', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'burnMode', 'soundEnabled', 'darkMode', 'cursorSparkles', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.burnMode in ['once', 'timer_10s', 'keep']
+        && data.soundEnabled is bool
+        && data.darkMode is bool
+        && data.cursorSparkles is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPublic(data, uid) {
+      return data.keys().hasAll(['uid', 'handle', 'friendCode', 'outfitName', 'avatarPixels', 'nftMintCount', 'bpBalance', 'starterClaimed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'handle', 'friendCode', 'outfitName', 'avatarPixels', 'ownedOutfitIds', 'equippedOutfitIds', 'nftMintCount', 'bpBalance', 'starterClaimed', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 24
+        && data.friendCode is string && data.friendCode.size() >= 6 && data.friendCode.size() <= 16 && data.friendCode.matches('^[A-Z0-9\\-]+$')
+        && data.outfitName is string && data.outfitName.size() >= 1 && data.outfitName.size() <= 32
+        && data.avatarPixels is list && data.avatarPixels.size() == 256 && data.avatarPixels[0] is string
+        && (!('ownedOutfitIds' in data) || (data.ownedOutfitIds is list && data.ownedOutfitIds.size() <= 80 && (data.ownedOutfitIds.size() == 0 || data.ownedOutfitIds[0] is string)))
+        && (!('equippedOutfitIds' in data) || (data.equippedOutfitIds is list && data.equippedOutfitIds.size() <= 10 && (data.equippedOutfitIds.size() == 0 || data.equippedOutfitIds[0] is string)))
+        && data.nftMintCount is int && data.nftMintCount >= 0 && data.nftMintCount <= 100000
+        && data.bpBalance is int && data.bpBalance >= 0 && data.bpBalance <= 10000000
+        && data.starterClaimed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriendCode(data) {
+      return data.keys().hasAll(['uid', 'handle', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'handle', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 24
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriendship(data, friendshipId) {
+      return data.keys().hasAll(['participants', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['participants', 'addedBy', 'createdAt'])
+        && data.participants is list
+        && data.participants.size() == 2
+        && isValidId(data.participants[0])
+        && isValidId(data.participants[1])
+        && data.participants[0] < data.participants[1]
+        && friendshipId == data.participants[0] + '_' + data.participants[1]
+        && isValidId(data.addedBy)
+        && data.addedBy in data.participants
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatThread(data, chatId) {
+      return data.keys().hasAll(['participants', 'lastActivityAt', 'createdAt'])
+        && data.keys().hasOnly(['participants', 'lastActivityAt', 'createdAt'])
+        && data.participants is list
+        && data.participants.size() == 2
+        && isValidId(data.participants[0])
+        && isValidId(data.participants[1])
+        && data.participants[0] < data.participants[1]
+        && chatId == data.participants[0] + '_' + data.participants[1]
+        && data.lastActivityAt is timestamp
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['senderId', 'recipientId', 'kind', 'text', 'burnMode', 'burned', 'revealedByRecipient', 'createdAt'])
+        && data.keys().hasOnly(['senderId', 'recipientId', 'kind', 'text', 'burnMode', 'burned', 'revealedByRecipient', 'nftTitle', 'nftHash', 'nftPixels', 'voiceDataUrl', 'voiceDurationSec', 'interactionType', 'createdAt', 'burnedAt'])
+        && isValidId(data.senderId)
+        && isValidId(data.recipientId)
+        && data.senderId != data.recipientId
+        && data.kind in ['text', 'nft_share', 'voice', 'interaction']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+        && data.burnMode in ['once', 'timer_10s', 'keep']
+        && data.burned is bool
+        && data.revealedByRecipient is bool
+        && (!('nftTitle' in data) || (data.nftTitle is string && data.nftTitle.size() >= 1 && data.nftTitle.size() <= 40))
+        && (!('nftHash' in data) || (data.nftHash is string && data.nftHash.size() >= 1 && data.nftHash.size() <= 32))
+        && (!('nftPixels' in data) || (data.nftPixels is list && data.nftPixels.size() == 256 && data.nftPixels[0] is string))
+        && (!('voiceDataUrl' in data) || (data.voiceDataUrl is string && data.voiceDataUrl.size() <= 220000))
+        && (!('voiceDurationSec' in data) || (data.voiceDurationSec is int && data.voiceDurationSec >= 0 && data.voiceDurationSec <= 30))
+        && (!('interactionType' in data) || (data.interactionType is string && data.interactionType.size() >= 1 && data.interactionType.size() <= 24))
+        && data.createdAt is timestamp
+        && (!('burnedAt' in data) || data.burnedAt is timestamp);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // 1. Private User Settings (Strict PII Isolation)
+    match /usersPrivate/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isSignedIn() && isVerified() && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserPrivate(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isVerified() && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserPrivate(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['burnMode', 'soundEnabled', 'darkMode', 'cursorSparkles', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Public Profiles (Zero PII)
+    match /usersPublic/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      allow list: if false;
+      allow create: if isSignedIn() && isVerified() && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserPublic(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isVerified() && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserPublic(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().friendCode == existing().friendCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'outfitName', 'avatarPixels', 'ownedOutfitIds', 'equippedOutfitIds', 'nftMintCount', 'bpBalance', 'starterClaimed', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 3. Friend Code Lookup Index (for QR Scanning)
+    match /friendCodes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if false;
+      allow create: if isSignedIn() && isVerified() && isValidId(code)
+        && isValidFriendCode(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isVerified() && isValidId(code)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isValidFriendCode(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 4. Friendships (Safe existence checks when resource == null)
+    match /friendships/{friendshipId} {
+      allow get: if isSignedIn() && isValidPairId(friendshipId)
+        && (resource == null || request.auth.uid in existing().participants);
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+      allow create: if isSignedIn() && isVerified() && isValidPairId(friendshipId)
+        && isValidFriendship(incoming(), friendshipId)
+        && request.auth.uid in incoming().participants
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/usersPublic/$(incoming().participants[0]))
+        && exists(/databases/$(database)/documents/usersPublic/$(incoming().participants[1]));
+      allow update: if false;
+      allow delete: if isSignedIn() && isVerified() && isValidPairId(friendshipId)
+        && request.auth.uid in existing().participants;
+    }
+
+    // 5. Chats & Espionage Messages (Master Gate on Parent Thread)
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidPairId(chatId)
+        && (resource == null || request.auth.uid in existing().participants);
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+      allow create: if isSignedIn() && isVerified() && isValidPairId(chatId)
+        && isValidChatThread(incoming(), chatId)
+        && request.auth.uid in incoming().participants
+        && incoming().createdAt == request.time
+        && incoming().lastActivityAt == request.time
+        && existsAfter(/databases/$(database)/documents/friendships/$(chatId));
+      allow update: if isSignedIn() && isVerified() && isValidPairId(chatId)
+        && isValidChatThread(incoming(), chatId)
+        && request.auth.uid in existing().participants
+        && incoming().participants == existing().participants
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastActivityAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastActivityAt']);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidPairId(chatId) && isValidId(messageId)
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow list: if isSignedIn() && isValidPairId(chatId)
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if isSignedIn() && isVerified() && isValidPairId(chatId) && isValidId(messageId)
+          && isValidChatMessage(incoming())
+          && incoming().senderId == request.auth.uid
+          && incoming().senderId in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+          && incoming().recipientId in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+          && incoming().burned == false
+          && incoming().revealedByRecipient == false
+          && incoming().createdAt == request.time;
+        allow update: if isSignedIn() && isVerified() && isValidPairId(chatId) && isValidId(messageId)
+          && isValidChatMessage(incoming())
+          && existing().burned == false
+          && incoming().senderId == existing().senderId
+          && incoming().recipientId == existing().recipientId
+          && incoming().kind == existing().kind
+          && incoming().burnMode == existing().burnMode
+          && incoming().createdAt == existing().createdAt
+          && (!('voiceDataUrl' in incoming()) || incoming().voiceDataUrl == '')
+          && (
+            (request.auth.uid == existing().recipientId
+              && incoming().burned == true
+              && incoming().revealedByRecipient == true
+              && incoming().text == '[SIGNAL BURNED]'
+              && incoming().burnedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['burned', 'revealedByRecipient', 'text', 'voiceDataUrl', 'burnedAt']))
+            ||
+            (request.auth.uid == existing().senderId
+              && incoming().burned == true
+              && incoming().text == '[SIGNAL BURNED]'
+              && incoming().burnedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['burned', 'text', 'voiceDataUrl', 'burnedAt']))
+          );
+        allow delete: if isSignedIn() && isVerified() && isValidPairId(chatId) && isValidId(messageId)
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+          && (existing().burned == true || existing().senderId == request.auth.uid);
+      }
+    }
+  }
+}

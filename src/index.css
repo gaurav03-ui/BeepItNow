@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --shell-bg: #d4d0c8;
+    --shell-surface: #e3dfd7;
+    --shell-bezel: #4b4f58;
+    --shell-border: #1b221b;
+    --lcd-bg: #9bbc0f;
+    --lcd-surface: #8bac0f;
+    --lcd-ink: #0f380f;
+    --lcd-muted: #306230;
+    --pink-accent: #ff2e93;
+    --pink-soft: #ff85c0;
+    --pink-ink: #ffffff;
+  }
+
+  .dark {
+    --shell-bg: #12141a;
+    --shell-surface: #1b1f29;
+    --shell-bezel: #0b0d12;
+    --shell-border: #050608;
+    --lcd-bg: #071209;
+    --lcd-surface: #0c1d10;
+    --lcd-ink: #5cff47;
+    --lcd-muted: #298c2b;
+    --pink-accent: #ff3ea5;
+    --pink-soft: #ff7ac6;
+    --pink-ink: #0b0d12;
+  }
+
+  html,
+  body {
+    font-family: 'Silkscreen', monospace;
+    background-color: var(--shell-bg);
+    color: var(--lcd-ink);
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+    image-rendering: pixelated;
+  }
+}
+
+.font-pixel-display {
+  font-family: 'Press Start 2P', monospace;
+}
+
+.font-pixel-body {
+  font-family: 'Silkscreen', monospace;
+}
+
+.font-pixel-mono {
+  font-family: 'VT323', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp 8-bit stepped pixel shadows & LCD dot-matrix overlay */
+.pixel-box {
+  border: 3px solid var(--lcd-ink);
+  box-shadow: 4px 4px 0 0 var(--lcd-ink);
+}
+
+.pixel-box-sm {
+  border: 2px solid var(--lcd-ink);
+  box-shadow: 2px 2px 0 0 var(--lcd-ink);
+}
+
+.pixel-shell-card {
+  background-color: var(--shell-surface);
+  border: 3px solid var(--shell-border);
+  box-shadow: 6px 6px 0 0 rgba(0, 0, 0, 0.35);
+}
+
+.pixel-btn {
+  border: 2px solid #0f1a0f;
+  box-shadow: 3px 3px 0 0 #0f1a0f;
+  transition: transform 80ms steps(2), box-shadow 80ms steps(2);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 0 #0f1a0f;
+}
+
+.lcd-screen {
+  background-color: var(--lcd-bg);
+  color: var(--lcd-ink);
+  border: 3px solid #0b140b;
+  background-image:
+    linear-gradient(to right, rgba(15, 56, 15, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 56, 15, 0.06) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+
+.dark .lcd-screen {
+  border-color: #204523;
+  background-image:
+    linear-gradient(to right, rgba(92, 255, 71, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(92, 255, 71, 0.05) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+
+.lcd-panel {
+  background-color: var(--lcd-surface);
+  border: 2px solid var(--lcd-ink);
+}
+
+/* Custom retro scrollbar inside LCD panels */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--lcd-surface);
+  border-left: 2px solid var(--lcd-ink);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--lcd-ink);
+  border: 2px solid var(--lcd-surface);
+}
+
+@keyframes beepBuzz {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, -2px); }
+  80% { transform: translate(3px, 2px); }
+}
+
+.animate-beep-buzz {
+  animation: beepBuzz 0.36s steps(4) 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account preferences isolated from public reads.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "burnMode": {
+          "type": "string",
+          "enum": ["once", "timer_10s", "keep"]
+        },
+        "soundEnabled": {
+          "type": "boolean"
+        },
+        "darkMode": {
+          "type": "boolean"
+        },
+        "cursorSparkles": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "burnMode", "soundEnabled", "darkMode", "cursorSparkles", "createdAt", "updatedAt"]
+    },
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Publicly discoverable handheld profile without PII, storing name, tokens, and outfits.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "friendCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "outfitName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "avatarPixels": {
+          "type": "array",
+          "description": "256-cell 16x16 hex palette matrix for the 8-bit avatar outfit."
+        },
+        "ownedOutfitIds": {
+          "type": "array",
+          "description": "List of outfit item IDs purchased with chat tokens."
+        },
+        "equippedOutfitIds": {
+          "type": "array",
+          "description": "List of currently equipped outfit item IDs."
+        },
+        "nftMintCount": {
+          "type": "integer"
+        },
+        "bpBalance": {
+          "type": "integer"
+        },
+        "starterClaimed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "handle", "friendCode", "outfitName", "avatarPixels", "nftMintCount", "bpBalance", "starterClaimed", "createdAt", "updatedAt"]
+    },
+    "FriendCode": {
+      "title": "FriendCode",
+      "description": "Lookup index mapping a scannable QR friend code to a user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "handle", "createdAt", "updatedAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Mutual friend link established via pixelated QR code or friend code.",
+      "type": "object",
+      "properties": {
+        "participants": {
+          "type": "array",
+          "description": "Sorted pair of 2 user UIDs."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["participants", "addedBy", "createdAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Parent chat channel document for two connected friends.",
+      "type": "object",
+      "properties": {
+        "participants": {
+          "type": "array",
+          "description": "Sorted pair of 2 user UIDs."
+        },
+        "lastActivityAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["participants", "lastActivityAt", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Retro message supporting espionage burn-after-reading or persisted log.",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["text", "nft_share", "voice", "interaction"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "burnMode": {
+          "type": "string",
+          "enum": ["once", "timer_10s", "keep"]
+        },
+        "burned": {
+          "type": "boolean"
+        },
+        "revealedByRecipient": {
+          "type": "boolean"
+        },
+        "nftTitle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "nftHash": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "nftPixels": {
+          "type": "array",
+          "description": "Optional 256-cell pixel outfit preview."
+        },
+        "voiceDataUrl": {
+          "type": "string",
+          "maxLength": 220000
+        },
+        "voiceDurationSec": {
+          "type": "integer"
+        },
+        "interactionType": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "burnedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["senderId", "recipientId", "kind", "text", "burnMode", "burned", "revealedByRecipient", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/usersPrivate/{uid}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private user settings, owner-only."
+    },
+    "/usersPublic/{uid}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Public profile with name, friend code, tokens, and outfits."
+    },
+    "/friendCodes/{code}": {
+      "schema": { "$ref": "#/entities/FriendCode" },
+      "description": "Friend code lookup doc for QR code scanning."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Mutual friendship links keyed deterministically by minUid_maxUid."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Chat thread metadata gated by friendship participants."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Retro messages and self-destruct espionage packets."
+    }
+  }
+}
